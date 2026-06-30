@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Mixéo — Boutique e-commerce (Next.js)
 
-## Getting Started
+Site e-commerce premium de vente de robots cuiseurs, rendu **côté serveur (SSR/ISR)**
+pour un SEO optimal, avec animations soignées, panier, checkout de démonstration et
+back-office protégé par authentification.
 
-First, run the development server:
+## Stack
+
+- **Next.js 16** (App Router, SSR/ISR) + **React 19**
+- **TypeScript** + **Tailwind CSS 4**
+- **Motion** (Framer Motion) pour les animations
+- **Zustand** pour le panier (persistant)
+- **PostgreSQL** + **Prisma 6**
+- **Auth.js v5** (NextAuth) — authentification par identifiants pour le dashboard
+
+## Prérequis
+
+- Node.js 18.18+ (testé sur Node 22)
+- Une base **PostgreSQL** accessible
+
+## Installation
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Configuration
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Copiez `.env.example` vers `.env` puis renseignez vos valeurs :
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```env
+DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/thermomix?schema=public"
+AUTH_SECRET="..."            # générez avec: npx auth secret
+ADMIN_EMAIL="admin@thermo.shop"
+ADMIN_PASSWORD="admin1234"
+```
 
-## Learn More
+## Base de données
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run db:push    # crée les tables à partir du schéma Prisma
+npm run db:seed    # crée l'admin + des produits de démonstration
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Utilitaires :
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run db:studio  # interface visuelle Prisma Studio
+```
 
-## Deploy on Vercel
+## Lancement
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run dev        # développement (http://localhost:3000)
+npm run build      # build de production
+npm start          # serveur de production
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Pages
+
+| Route                    | Description                                 |
+| ------------------------ | ------------------------------------------- |
+| `/`                      | Accueil animé (hero, fonctions, avis, CTA)  |
+| `/products`              | Catalogue (SSR/ISR)                         |
+| `/products/[slug]`       | Fiche produit (SSR, JSON-LD, OpenGraph)     |
+| `/cart`                  | Panier                                      |
+| `/checkout`              | Tunnel de commande **démo** (voir plus bas) |
+| `/checkout/confirmation` | Confirmation de commande                    |
+| `/login`                 | Connexion administrateur                    |
+| `/dashboard`             | Back-office produits (protégé)              |
+
+Accès admin par défaut : `admin@thermo.shop` / `admin1234`.
+
+## Paiement — note importante
+
+Le tunnel de paiement est **purement front-end et en mode démonstration** :
+
+- aucun paiement réel n'est traité ;
+- **aucune donnée de carte n'est collectée, stockée ni transmise** (les champs
+  carte sont cosmétiques et ne sont pas envoyés au serveur) ;
+- une commande est enregistrée en base avec le statut `PENDING`.
+
+Pour un vrai paiement, intégrez un processeur (ex. **Stripe**) qui gère lui-même
+l'authentification 3-D Secure des cartes côté banque, dans une iframe sécurisée.
+
+## SEO
+
+- Rendu serveur (SSR/ISR) sur toutes les pages publiques
+- `metadata` par page, Open Graph et Twitter Cards
+- `sitemap.xml` et `robots.txt` générés dynamiquement
+- Données structurées **Product JSON-LD** sur les fiches produit

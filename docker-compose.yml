@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: thermochef-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: thermochef
+      POSTGRES_PASSWORD: ThermoChefDb2024
+      POSTGRES_DB: thermomix
+    ports:
+      # Host 5439 -> container 5432 (other host ports were already taken)
+      - "5439:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U thermochef -d thermomix"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build: .
+    container_name: thermochef-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://thermochef:ThermoChefDb2024@db:5432/thermomix?schema=public"
+      AUTH_SECRET: "+nvpayRISn8slPLP3q/rlq7jPM27TQTN0JLcfvvmto8="
+      AUTH_TRUST_HOST: "true"
+      ADMIN_EMAIL: "admin@thermo.shop"
+      ADMIN_PASSWORD: "admin1234"
+      NODE_ENV: "production"
+    ports:
+      - "3000:3000"
+
+volumes:
+  db_data:

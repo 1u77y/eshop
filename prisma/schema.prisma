@@ -1,0 +1,77 @@
+// Prisma schema for the Thermomix e-shop
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  role         Role     @default(ADMIN)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Product {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  tagline         String?
+  description     String   @db.Text
+  // Short marketing bullet points
+  features        String[]
+  // Stored in cents to avoid floating point issues
+  priceCents      Int
+  compareAtCents  Int?
+  currency        String   @default("EUR")
+  images          String[]
+  category        String   @default("Thermomix")
+  stock           Int      @default(0)
+  rating          Float    @default(5)
+  reviewCount     Int      @default(0)
+  featured        Boolean  @default(false)
+  published       Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([category])
+  @@index([featured])
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  reference     String      @unique
+  email         String
+  fullName      String
+  address       String
+  city          String
+  postalCode    String
+  country       String
+  // Snapshot of the cart at checkout time
+  items         Json
+  subtotalCents Int
+  shippingCents Int         @default(0)
+  totalCents    Int
+  currency      String      @default("EUR")
+  status        OrderStatus @default(PENDING)
+  createdAt     DateTime    @default(now())
+}
